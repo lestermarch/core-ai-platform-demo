@@ -1,0 +1,60 @@
+{% from "govuk/components/header/macro.njk" import govukHeader %}
+{% from "govuk/components/footer/macro.njk" import govukFooter %}
+{% from "govuk/components/phase-banner/macro.njk" import govukPhaseBanner %}
+{% from "govuk/components/service-navigation/macro.njk" import govukServiceNavigation %}
+
+{% extends "govuk/template.njk" %}
+
+{% block pageTitle %}{{ pageTitle or serviceName }} - GOV.UK{% endblock %}
+
+{% block head %}
+  {{ super() }}
+  <link href="/govuk/govuk-frontend.min.css" rel="stylesheet">
+{% endblock %}
+
+{% block header %}
+  {{ govukHeader({
+    homepageUrl: "/",
+    serviceName: serviceName,
+    serviceUrl: "/"
+  }) }}
+  {{ govukServiceNavigation({
+    serviceName: serviceName,
+    serviceUrl: "/",
+    navigation: navigation
+  }) }}
+{% endblock %}
+
+{% block beforeContent %}
+  <div class="govuk-width-container">
+    {{ govukPhaseBanner({
+      tag: { text: "Beta" },
+      html: "This is a demo service for the DWP Core AI Platform."
+    }) }}
+  </div>
+{% endblock %}
+
+{% block main %}
+  <div class="govuk-width-container">
+    <main class="govuk-main-wrapper" id="main-content" role="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% endblock %}
+
+{% block footer %}
+  {{ govukFooter({
+    meta: {
+      items: [
+        { href: "/healthz", text: "Health check" }
+      ],
+      html: "© Crown copyright"
+    }
+  }) }}
+{% endblock %}
+
+{% block bodyEnd %}
+  <script src="/govuk/govuk-frontend.min.js"></script>
+  <script>window.GOVUKFrontend && window.GOVUKFrontend.initAll();</script>
+  {% block pageScripts %}{% endblock %}
+{% endblock %}

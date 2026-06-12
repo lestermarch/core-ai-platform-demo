@@ -1,0 +1,74 @@
+[
+  {
+    "id": "case-uc-1001",
+    "caseId": "UC-1001",
+    "claimantInitials": "AB",
+    "benefit": "Universal Credit",
+    "status": "Active - payment due",
+    "lastUpdated": "2026-06-09T10:15:00Z",
+    "notes": "Synthetic case. Standard allowance and housing costs in payment; advance repayment deduction active."
+  },
+  {
+    "id": "case-pip-1002",
+    "caseId": "PIP-1002",
+    "claimantInitials": "CD",
+    "benefit": "Personal Independence Payment",
+    "status": "Review pending",
+    "lastUpdated": "2026-06-08T14:30:00Z",
+    "notes": "Synthetic case. Daily living standard rate review form received; mobility evidence outstanding."
+  },
+  {
+    "id": "case-esa-1003",
+    "caseId": "ESA-1003",
+    "claimantInitials": "EF",
+    "benefit": "Employment and Support Allowance",
+    "status": "Assessment booked",
+    "lastUpdated": "2026-06-07T09:00:00Z",
+    "notes": "Synthetic case. Work Capability Assessment appointment scheduled; fit notes received."
+  },
+  {
+    "id": "case-pc-1004",
+    "caseId": "PC-1004",
+    "claimantInitials": "GH",
+    "benefit": "Pension Credit",
+    "status": "Awaiting evidence",
+    "lastUpdated": "2026-06-06T16:45:00Z",
+    "notes": "Synthetic case. Bank statement evidence requested for capital assessment."
+  },
+  {
+    "id": "case-jsa-1005",
+    "caseId": "JSA-1005",
+    "claimantInitials": "IJ",
+    "benefit": "Jobseeker's Allowance",
+    "status": "Sanction decision made",
+    "lastUpdated": "2026-06-05T11:20:00Z",
+    "notes": "Synthetic case. Appointment missed; good reason considered and decision issued."
+  },
+  {
+    "id": "case-uc-1006",
+    "caseId": "UC-1006",
+    "claimantInitials": "KL",
+    "benefit": "Universal Credit",
+    "status": "Suspended - evidence required",
+    "lastUpdated": "2026-06-04T13:05:00Z",
+    "notes": "Synthetic case. Childcare cost receipts requested before payment can resume."
+  },
+  {
+    "id": "case-pip-1007",
+    "caseId": "PIP-1007",
+    "claimantInitials": "MN",
+    "benefit": "Personal Independence Payment",
+    "status": "Award changed",
+    "lastUpdated": "2026-06-03T08:50:00Z",
+    "notes": "Synthetic case. Daily living enhanced rate awarded after mandatory reconsideration."
+  },
+  {
+    "id": "case-pc-1008",
+    "caseId": "PC-1008",
+    "claimantInitials": "OP",
+    "benefit": "Pension Credit",
+    "status": "Active - severe disability addition",
+    "lastUpdated": "2026-06-02T15:10:00Z",
+    "notes": "Synthetic case. Severe disability additional amount included; living arrangement check due."
+  }
+]

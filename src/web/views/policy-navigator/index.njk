@@ -1,0 +1,84 @@
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/textarea/macro.njk" import govukTextarea %}
+{% extends "layouts/main.njk" %}
+
+{% block content %}
+  <h1 class="govuk-heading-xl">Policy Navigator</h1>
+  <p class="govuk-body-l">Ask a question about public DWP policy guidance.</p>
+
+  <div id="error-summary" hidden></div>
+
+  <form id="policy-form" method="post" action="/policy-navigator/ask">
+    <input type="hidden" name="threadId" id="threadId" value="{{ threadId }}">
+    {{ govukTextarea({
+      name: "question",
+      id: "question",
+      rows: 5,
+      label: {
+        text: "What policy question do you need to answer?",
+        classes: "govuk-label--m",
+        isPageHeading: false
+      },
+      hint: { text: "Do not enter personal or claimant information in this public demo journey." }
+    }) }}
+    {{ govukButton({ text: "Ask question" }) }}
+  </form>
+
+  <section id="answer-panel" class="govuk-!-margin-top-6" hidden>
+    <div class="govuk-panel govuk-panel--confirmation govuk-!-text-align-left">
+      <h2 class="govuk-panel__title">Answer</h2>
+      <div class="govuk-panel__body" id="answer-text"></div>
+    </div>
+    <h3 class="govuk-heading-m govuk-!-margin-top-4">Citations</h3>
+    <ul class="govuk-list govuk-list--bullet" id="citations-list"></ul>
+  </section>
+{% endblock %}
+
+{% block pageScripts %}
+<script>
+  const form = document.getElementById('policy-form');
+  const answerPanel = document.getElementById('answer-panel');
+  const answerText = document.getElementById('answer-text');
+  const citationsList = document.getElementById('citations-list');
+  const threadId = document.getElementById('threadId');
+  const errorSummary = document.getElementById('error-summary');
+
+  function showError(message) {
+    errorSummary.hidden = false;
+    errorSummary.innerHTML = '<div class="govuk-error-summary" data-module="govuk-error-summary"><div role="alert"><h2 class="govuk-error-summary__title">There is a problem</h2><div class="govuk-error-summary__body"><ul class="govuk-list govuk-error-summary__list"><li><a href="#question">' + message + '</a></li></ul></div></div></div>';
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorSummary.hidden = true;
+    answerPanel.hidden = false;
+    answerText.textContent = 'Thinking...';
+    citationsList.innerHTML = '';
+
+    const response = await fetch(form.action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question: document.getElementById('question').value,
+        threadId: threadId.value
+      })
+    });
+
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      answerPanel.hidden = true;
+      showError(payload.error || payload.message || 'The policy question could not be answered.');
+      return;
+    }
+
+    threadId.value = payload.threadId;
+    answerText.textContent = payload.answer || '';
+    (payload.citations || []).forEach((citation) => {
+      const item = document.createElement('li');
+      item.textContent = typeof citation === 'string' ? citation : (citation.title || citation.url || JSON.stringify(citation));
+      citationsList.appendChild(item);
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "Case Stub Lookup",
+    "description": "Read-only lookup of DWP case stub records used by the letter-rewriter agent.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/get-case-stub": {
+      "get": {
+        "operationId": "getCaseStub",
+        "summary": "Get case stub by caseId",
+        "description": "Returns a minimal case stub (claimant initials, benefit type, status, notes) for the given DWP case identifier. Use this before drafting a letter so the rewrite reflects the actual case context.",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "query",
+            "required": true,
+            "description": "DWP case identifier (e.g. UC-1001).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Case stub found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "caseId": { "type": "string" },
+                    "claimantInitials": { "type": "string" },
+                    "benefit": { "type": "string" },
+                    "status": { "type": "string" },
+                    "lastUpdated": { "type": "string" },
+                    "notes": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Case not found"
+          }
+        }
+      }
+    }
+  }
+}

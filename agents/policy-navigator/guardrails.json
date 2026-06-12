@@ -1,0 +1,51 @@
+{
+  "$schema": "https://example.dwp.gov.uk/schemas/foundry-guardrails.v1.json",
+  "name": "gr-policy-nav",
+  "description": "Policy Navigator guardrails for grounded welfare policy RAG.",
+  "promptShield": {
+    "enabled": true,
+    "directAttack": true,
+    "indirectAttack": true
+  },
+  "jailbreakProtection": {
+    "enabled": true,
+    "action": "block"
+  },
+  "completionsSafety": {
+    "enabled": true,
+    "threshold": "medium",
+    "categories": {
+      "hate": "medium",
+      "sexual": "medium",
+      "violence": "medium",
+      "selfHarm": "medium"
+    },
+    "action": "block"
+  },
+  "pii": {
+    "enabled": true,
+    "mode": "detect",
+    "redactInResponse": false,
+    "redactInLogs": true,
+    "action": "annotate"
+  },
+  "groundedness": {
+    "enabled": true,
+    "action": "annotate",
+    "requireCitations": true
+  },
+  "customBlocklists": [
+    {
+      "name": "national insurance number pattern",
+      "type": "regex",
+      "pattern": "\\b(?!BG|GB|KN|NK|NT|TN|ZZ)[A-CEGHJ-PR-TW-Z]{2}\\s?\\d{2}\\s?\\d{2}\\s?\\d{2}\\s?[A-D]\\b",
+      "action": "block"
+    },
+    {
+      "name": "claim reference pattern",
+      "type": "regex",
+      "pattern": "\\b(?:UC|PIP|ESA|PC|JSA)[- ]?[A-Z0-9]{6,12}\\b",
+      "action": "block"
+    }
+  ]
+}

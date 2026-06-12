@@ -1,0 +1,32 @@
+{
+  "name": "dwp-aidemo-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unified GOV.UK-styled DWP Core AI Platform demo web app",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "build": "node scripts/copy-govuk-assets.js",
+    "postinstall": "node scripts/copy-govuk-assets.js"
+  },
+  "dependencies": {
+    "@azure/cosmos": "^4.4.1",
+    "@azure/identity": "^4.13.0",
+    "@azure/msal-node": "^3.8.3",
+    "applicationinsights": "^3.12.1",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "govuk-frontend": "^5.12.0",
+    "helmet": "^8.1.0",
+    "morgan": "^1.10.1",
+    "nunjucks": "^3.2.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.11"
+  }
+}

@@ -1,0 +1,73 @@
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/textarea/macro.njk" import govukTextarea %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+{% extends "layouts/main.njk" %}
+
+{% block content %}
+  <h1 class="govuk-heading-xl">Letter Rewriter</h1>
+  <p class="govuk-body-l">Rewrite a benefits letter in clear, plain English.</p>
+
+  {{ govukWarningText({
+    text: "Sensitivity: High. This journey uses AI to transform official correspondence. Check the output before using it and do not paste real claimant data into this demo.",
+    iconFallbackText: "Warning"
+  }) }}
+
+  <div id="error-summary" hidden></div>
+
+  <form id="letter-form" method="post" action="/letter-rewriter/rewrite">
+    {{ govukTextarea({
+      name: "letter",
+      id: "letter",
+      rows: 12,
+      label: {
+        text: "Paste the draft letter",
+        classes: "govuk-label--m",
+        isPageHeading: false
+      },
+      hint: { text: "Use synthetic or public demo content only." }
+    }) }}
+    {{ govukButton({ text: "Rewrite letter" }) }}
+  </form>
+
+  <section id="rewrite-panel" class="govuk-!-margin-top-6" hidden>
+    <h2 class="govuk-heading-l">Plain English rewrite</h2>
+    <div class="govuk-inset-text" id="rewrite-text"></div>
+  </section>
+{% endblock %}
+
+{% block pageScripts %}
+<script>
+  const form = document.getElementById('letter-form');
+  const panel = document.getElementById('rewrite-panel');
+  const result = document.getElementById('rewrite-text');
+  const errorSummary = document.getElementById('error-summary');
+
+  function showError(message) {
+    errorSummary.hidden = false;
+    errorSummary.innerHTML = '<div class="govuk-error-summary" data-module="govuk-error-summary"><div role="alert"><h2 class="govuk-error-summary__title">There is a problem</h2><div class="govuk-error-summary__body"><ul class="govuk-list govuk-error-summary__list"><li><a href="#letter">' + message + '</a></li></ul></div></div></div>';
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorSummary.hidden = true;
+    panel.hidden = false;
+    result.textContent = 'Rewriting...';
+
+    const response = await fetch(form.action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ letter: document.getElementById('letter').value })
+    });
+
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      panel.hidden = true;
+      showError(payload.error || payload.message || 'The letter could not be rewritten.');
+      return;
+    }
+
+    result.textContent = payload.rewritten || '';
+  });
+</script>
+{% endblock %}

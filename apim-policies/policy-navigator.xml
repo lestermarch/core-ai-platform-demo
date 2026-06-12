@@ -1,0 +1,51 @@
+<!--
+  Demo policy for the Policy Navigator API on APIM Consumption.
+
+  v2 upgrade (requires APIM Standard v2 or higher):
+    <llm-token-limit tokens-per-minute="50000" counter-key="@(context.Subscription.Id)" estimate-prompt-tokens="true" />
+    <llm-semantic-cache-lookup score-threshold="0.85" embeddings-backend-id="foundry-embeddings" embeddings-backend-auth="system-assigned" />
+    <llm-semantic-cache-store duration="3600" />
+    <llm-content-safety prompt-shield="true" completion-safety="true" completion-safety-endpoint="{{content-safety-endpoint}}">
+      <category name="Hate" threshold="4" /><category name="Sexual" threshold="4" />
+      <category name="SelfHarm" threshold="4" /><category name="Violence" threshold="4" />
+    </llm-content-safety>
+
+  validate-azure-ad-token is intentionally deferred — the postprovision hook patches this
+  policy with the Entra app audience and role claims after the app registration is created.
+-->
+<policies>
+  <inbound>
+    <base />
+    <choose>
+      <when condition="@(!context.Request.Headers.ContainsKey(&quot;Authorization&quot;))">
+        <return-response>
+          <set-status code="401" reason="Missing bearer token" />
+          <set-header name="Content-Type" exists-action="override">
+            <value>application/json</value>
+          </set-header>
+          <set-body>{"error":"Please sign in and include an Authorization: Bearer token."}</set-body>
+        </return-response>
+      </when>
+    </choose>
+    <llm-emit-token-metric namespace="dwp-ai-gateway">
+      <dimension name="Subscription-Id" value="@(context.Subscription.Id)" />
+      <dimension name="Operation" value="@(context.Operation.Id)" />
+      <dimension name="Region" value="@(context.Deployment.Region)" />
+      <dimension name="Api" value="@(context.Api.Id)" />
+    </llm-emit-token-metric>
+    <set-header name="Authorization" exists-action="delete" />
+    <authentication-managed-identity resource="https://ai.azure.com" />
+    <set-header name="Ocp-Apim-Subscription-Key" exists-action="delete" />
+    <set-header name="api-key" exists-action="delete" />
+    <set-backend-service backend-id="foundry-policy-nav" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

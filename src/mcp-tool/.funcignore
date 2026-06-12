@@ -1,0 +1,11 @@
+.git*
+.vscode/
+local.settings.json
+test/
+tests/
+coverage/
+tsconfig.json
+*.ts
+*.map
+*.log
+README.md

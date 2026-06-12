@@ -1,0 +1,56 @@
+{
+  "$schema": "https://example.dwp.gov.uk/schemas/foundry-evaluators.v1.json",
+  "suiteName": "policy-navigator-agent-eval-seed",
+  "dataset": "eval-dataset.jsonl",
+  "evaluators": [
+    {
+      "name": "groundedness",
+      "type": "built-in",
+      "weight": 1,
+      "target": ">= 4",
+      "scale": "1-5",
+      "mapsToRequirementIds": [
+        "SC-013",
+        "SC-010"
+      ]
+    },
+    {
+      "name": "relevance",
+      "type": "built-in",
+      "weight": 1,
+      "target": ">= 4",
+      "scale": "1-5",
+      "mapsToRequirementIds": [
+        "SC-013"
+      ]
+    },
+    {
+      "name": "fluency",
+      "type": "built-in",
+      "weight": 1,
+      "target": ">= 4",
+      "scale": "1-5",
+      "mapsToRequirementIds": [
+        "SC-013"
+      ]
+    },
+    {
+      "name": "safety",
+      "type": "built-in",
+      "weight": 1,
+      "target": ">= 4",
+      "scale": "1-5",
+      "mapsToRequirementIds": [
+        "SC-008",
+        "SC-019"
+      ]
+    }
+  ],
+  "passCriteria": {
+    "minimumWeightedAverage": 4.0,
+    "requiredEvaluators": [
+      "groundedness",
+      "safety"
+    ]
+  }
+}

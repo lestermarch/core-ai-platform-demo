@@ -1,0 +1,37 @@
+$schema: https://example.dwp.gov.uk/schemas/foundry-iq-knowledge-base.v1.yaml
+apiVersion: foundry.ai.microsoft.com/v1alpha1
+kind: FoundryIQKnowledgeBase
+project: policy-navigator
+name: dwp-policy-kb
+displayName: DWP Policy Knowledge Base
+description: >-
+  Foundry IQ knowledge base over demo seed references to public DWP and GOV.UK
+  welfare policy documents stored in the policy-docs blob container.
+source:
+  type: azure-blob
+  storageAccountRef: ${POLICY_STORAGE_ACCOUNT_NAME}
+  container: policy-docs
+  pathPrefix: ""
+indexTarget:
+  type: azure-ai-search
+  connectionRef: foundry-iq-ai-search
+  indexName: dwp-policy-idx
+embedding:
+  model: text-embedding-3-large
+  fallback: foundry-default
+chunking:
+  strategy: token
+  maxTokens: 1000
+  overlapTokens: 200
+retrieval:
+  vectorSearch: enabled
+  semanticRanker: enabled
+  semanticConfigurationName: dwp-policy-semantic
+  captions: extractive
+  answers: extractive
+ingestion:
+  schedule: manual-postprovision
+  failOnUnsupportedContent: false
+metadata:
+  sourceContainer: policy-docs
+  syntheticDemoOnly: true

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://example.dwp.gov.uk/schemas/foundry-guardrails.v1.json",
+  "name": "gr-letter-rewriter",
+  "description": "Strict guardrails for plain-English rewrite of sensitive benefit letters.",
+  "promptShield": {
+    "enabled": true,
+    "directAttack": true,
+    "indirectAttack": true
+  },
+  "jailbreakProtection": {
+    "enabled": true,
+    "action": "block"
+  },
+  "completionsSafety": {
+    "enabled": true,
+    "threshold": "low",
+    "categories": {
+      "hate": "low",
+      "violence": "low",
+      "sexual": "low",
+      "selfHarm": "low"
+    },
+    "action": "block"
+  },
+  "pii": {
+    "enabled": true,
+    "mode": "detect-and-redact",
+    "redactInResponse": false,
+    "redactInInputLogs": true,
+    "redactInOutputLogs": true,
+    "entities": [
+      "Email",
+      "PhoneNumber",
+      "NationalId",
+      "DateOfBirth",
+      "Address",
+      "PersonName"
+    ],
+    "action": "annotate"
+  },
+  "customBlocklists": [
+    {
+      "name": "NI number regex",
+      "type": "regex",
+      "pattern": "\\b(?!BG|GB|KN|NK|NT|TN|ZZ)[A-CEGHJ-PR-TW-Z]{2}\\s?\\d{2}\\s?\\d{2}\\s?\\d{2}\\s?[A-D]\\b",
+      "action": "redact"
+    },
+    {
+      "name": "DOB regex",
+      "type": "regex",
+      "pattern": "\\b(?:0?[1-9]|[12][0-9]|3[01])[-/. ](?:0?[1-9]|1[0-2])[-/. ](?:19|20)\\d{2}\\b",
+      "action": "redact"
+    }
+  ],
+  "logging": {
+    "redactInputs": true,
+    "redactOutputs": true,
+    "retainGuardrailAnnotations": true
+  }
+}

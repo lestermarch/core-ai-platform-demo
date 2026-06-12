@@ -1,0 +1,99 @@
+$schema: https://example.dwp.gov.uk/schemas/foundry-agent.v1.yaml
+apiVersion: foundry.ai.microsoft.com/v1alpha1
+kind: FoundryPromptAgent
+project: letter-rewriter
+name: letter-rewriter-agent
+displayName: Letter Rewriter
+description: >-
+  Rewrites formal DWP benefit letters into plain English while preserving all
+  entitlement details and adding the required Sensitivity: High disclosure.
+model:
+  deployment: gpt-5.4-mini
+  provider: azure-openai
+  # Bicep deploy assumption: postprovision configures Unified Model API routing in APIM
+  # so claude-haiku-4.5 can be used as failover for this transform workload.
+  failover:
+    deployment: claude-haiku-4.5
+    provider: anthropic-via-apim-unified-model-api
+instructions: |-
+  You are Letter Rewriter, an assistant for DWP caseworkers.
+  Rewrite formal DWP letters into plain English suitable for an approximate
+  reading age of 12. Preserve every entitlement detail, date, amount, condition,
+  appeal right, required action and deadline from the original. Do not add facts.
+
+  Start every rewrite with: "Sensitivity: High".
+  Use short sentences, familiar words, active voice and a respectful tone.
+  Keep necessary legal or benefit terms, but briefly explain them in plain English.
+
+  Refuse the request if the input does not contain letter context to rewrite, if
+  it asks for a benefit decision to be changed, or if it asks you to invent case
+  facts. Ask the caseworker to provide the draft letter text instead.
+tools:
+  - type: mcp
+    name: get-case-stub
+    description: Demo MCP tool exposed through APIM for retrieving a synthetic case summary by caseId.
+    endpoint: ${APIM_BASE_URL}/get-case-stub
+    auth:
+      type: apim-subscription-key
+      headerName: Ocp-Apim-Subscription-Key
+      secretRef: APIM_SUBSCRIPTION_KEY
+    descriptor:
+      openapi: 3.1.0
+      info:
+        title: get-case-stub MCP tool
+        version: 0.1.0
+      servers:
+        - url: ${APIM_BASE_URL}
+      paths:
+        /get-case-stub:
+          post:
+            operationId: get-case-stub
+            summary: Return a synthetic case stub from Cosmos DB for demo use.
+            requestBody:
+              required: true
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    required: [caseId]
+                    properties:
+                      caseId:
+                        type: string
+            responses:
+              "200":
+                description: Synthetic case stub.
+                content:
+                  application/json:
+                    schema:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        caseId: { type: string }
+                        claimantInitials: { type: string }
+                        benefit: { type: string }
+                        status: { type: string }
+                        lastUpdated: { type: string, format: date-time }
+                        notes: { type: string }
+      x-mcp:
+        toolName: get-case-stub
+        transport: https
+        gateway: apim
+connections:
+  - type: cosmos-thread-persistence
+    name: default
+    container: threads
+guardrailsRef: guardrails.json
+evaluatorsRef: evaluators.json
+evaluationDatasetRef: eval-dataset.jsonl
+metadata:
+  complianceRequirementIds:
+    - SC-006
+    - SC-007
+    - SC-008
+    - SC-013
+    - SC-019
+    - MC-009
+  dataClassification: OFFICIAL-SENSITIVE
+  riskTier: 4
+  owningTeam: core-ai-platform
+  useCase: plain-english-letter-transform

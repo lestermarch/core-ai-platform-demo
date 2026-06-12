@@ -1,0 +1,53 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# DWP Core AI Platform monitoring\nAPIM token usage, content-safety blocks, and Foundry agent latency."
+      },
+      "name": "title"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where timestamp > ago(24h)\n| where name has 'Token' or name has 'token'\n| summarize Tokens=sum(value) by Operation=tostring(customDimensions.OperationName), bin(timestamp, 15m)\n| order by timestamp desc",
+        "size": 0,
+        "title": "APIM Token Usage by Operation",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "name": "apim-token-usage"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "ApiManagementGatewayLogs\n| where TimeGenerated > ago(24h)\n| where Message has 'llm-content-safety' or ErrorMessage has 'llm-content-safety' or ResponseCode == 403\n| summarize BlockedRequests=count() by bin(TimeGenerated, 15m), OperationName\n| order by TimeGenerated desc",
+        "size": 0,
+        "title": "Content Safety blocked requests",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "barchart"
+      },
+      "name": "content-safety-blocks"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union requests, dependencies\n| where timestamp > ago(24h)\n| where name has 'agent' or operation_Name has 'Foundry' or target has 'foundry'\n| summarize p50=percentile(duration, 50), p95=percentile(duration, 95) by bin(timestamp, 15m), name\n| order by timestamp desc",
+        "size": 0,
+        "title": "Foundry agent latency p50/p95",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "name": "foundry-agent-latency"
+    }
+  ],
+  "fallbackResourceIds": [],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}
