@@ -37,3 +37,11 @@ infra/**/*.jsonc
 infra/**/*.bicep.json
 infra/**/main.json
 *.bicepparam.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
