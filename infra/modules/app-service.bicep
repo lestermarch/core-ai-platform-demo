@@ -32,6 +32,9 @@ param entraClientId string
 @description('Cosmos DB endpoint used by the web app.')
 param cosmosEndpoint string
 
+@description('Azure AI Content Safety endpoint used by the web app for runtime guardrails.')
+param contentSafetyEndpoint string = ''
+
 @description('Application Insights connection string.')
 param applicationInsightsConnectionString string
 
@@ -109,6 +112,10 @@ resource webApp 'Microsoft.Web/sites@2024-04-01' = {
         {
           name: 'COSMOS_DATABASE'
           value: 'aidemo'
+        }
+        {
+          name: 'CONTENT_SAFETY_ENDPOINT'
+          value: contentSafetyEndpoint
         }
         {
           name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
