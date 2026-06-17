@@ -49,19 +49,39 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_PLANE_SCOPE = "https://ai.azure.com/.default"
 API_VERSION = "2025-05-15-preview"
 
+# Default judge deployment for AI-assisted evaluators (coherence, relevance,
+# groundedness, fluency, similarity, etc.). All three model deployments are
+# created by infra/modules/foundry.bicep; override via JUDGE_DEPLOYMENT_NAME.
+DEFAULT_JUDGE_DEPLOYMENT = "gpt-5.4"
+
+# Canonical built-in evaluator IDs (from azure-ai-projects EvaluatorIds enum).
+# Format is "azureai://built-in/evaluators/<name>" — the registry-style
+# "azureml://registries/azureml/models/..." form is REJECTED by the service.
+BUILTIN = {
+    "groundedness":   "azureai://built-in/evaluators/groundedness",
+    "relevance":      "azureai://built-in/evaluators/relevance",
+    "fluency":        "azureai://built-in/evaluators/fluency",
+    "coherence":      "azureai://built-in/evaluators/coherence",
+    "similarity":     "azureai://built-in/evaluators/similarity",
+    "content_safety": "azureai://built-in/evaluators/content_safety",
+}
+
 
 # Per-project evaluator configuration.
 #   key          → arbitrary name used as the evaluators map key in the API
-#   id           → AzureML registry path for a built-in evaluator, OR the asset
-#                  id returned by client.beta.evaluators.get_version for a
-#                  registered custom evaluator (resolved at runtime).
+#   id           → built-in id (BUILTIN[...]) OR None for a custom evaluator
+#                  registered by register_evaluators.py (resolved at runtime).
+#   ai_assisted  → if True, initParams.deployment_name = JUDGE_DEPLOYMENT_NAME
+#                  (required for LLM-as-judge built-ins). Lexical metrics like
+#                  f1_score / bleu_score do not need a judge.
 #   data_mapping → maps each evaluator-expected input to a dataset column,
 #                  using the Foundry placeholder syntax "${data.<columnName>}"
 EVAL_CONFIGS = {
     "policy-navigator": [
         {
             "key": "groundedness",
-            "id": "azureml://registries/azureml/models/Groundedness-Evaluator/labels/latest",
+            "id": BUILTIN["groundedness"],
+            "ai_assisted": True,
             "data_mapping": {
                 "query": "${data.query}",
                 "response": "${data.ground_truth}",
@@ -70,7 +90,8 @@ EVAL_CONFIGS = {
         },
         {
             "key": "relevance",
-            "id": "azureml://registries/azureml/models/Relevance-Evaluator/labels/latest",
+            "id": BUILTIN["relevance"],
+            "ai_assisted": True,
             "data_mapping": {
                 "query": "${data.query}",
                 "response": "${data.ground_truth}",
@@ -78,14 +99,16 @@ EVAL_CONFIGS = {
         },
         {
             "key": "fluency",
-            "id": "azureml://registries/azureml/models/Fluency-Evaluator/labels/latest",
+            "id": BUILTIN["fluency"],
+            "ai_assisted": True,
             "data_mapping": {
                 "response": "${data.ground_truth}",
             },
         },
         {
             "key": "content_safety",
-            "id": "azureml://registries/azureml/models/Content-Safety-Evaluator/labels/latest",
+            "id": BUILTIN["content_safety"],
+            "ai_assisted": False,
             "data_mapping": {
                 "query": "${data.query}",
                 "response": "${data.ground_truth}",
@@ -95,7 +118,8 @@ EVAL_CONFIGS = {
     "letter-rewriter": [
         {
             "key": "coherence",
-            "id": "azureml://registries/azureml/models/Coherence-Evaluator/labels/latest",
+            "id": BUILTIN["coherence"],
+            "ai_assisted": True,
             "data_mapping": {
                 "query": "${data.original_letter}",
                 "response": "${data.gold_rewrite}",
@@ -103,7 +127,8 @@ EVAL_CONFIGS = {
         },
         {
             "key": "similarity",
-            "id": "azureml://registries/azureml/models/Similarity-Evaluator/labels/latest",
+            "id": BUILTIN["similarity"],
+            "ai_assisted": True,
             "data_mapping": {
                 "query": "${data.original_letter}",
                 "response": "${data.gold_rewrite}",
@@ -112,7 +137,8 @@ EVAL_CONFIGS = {
         },
         {
             "key": "content_safety",
-            "id": "azureml://registries/azureml/models/Content-Safety-Evaluator/labels/latest",
+            "id": BUILTIN["content_safety"],
+            "ai_assisted": False,
             "data_mapping": {
                 "query": "${data.original_letter}",
                 "response": "${data.gold_rewrite}",
@@ -120,8 +146,9 @@ EVAL_CONFIGS = {
         },
         {
             "key": "govuk_plain_english",
-            "id": None,  # resolved at runtime — see resolve_custom_evaluator_id()
+            "id": None,  # resolved at runtime — latest version of the custom evaluator
             "custom": "govuk-plain-english",
+            "ai_assisted": True,
             "data_mapping": {
                 "response": "${data.gold_rewrite}",
             },
@@ -152,44 +179,58 @@ def resolve_dataset_id(project: str, name: str, version: str) -> str:
     return asset_id
 
 
-def resolve_custom_evaluator_id(project: str, name: str, version: str) -> str:
+def resolve_custom_evaluator_id(project: str, name: str) -> str:
+    """Return the asset id of the latest registered version of a custom evaluator."""
     client = get_client(foundry_endpoint(), project)
+    versions = []
     try:
-        ev = client.beta.evaluators.get_version(name=name, version=version)
+        for v in client.beta.evaluators.list_versions(name=name):
+            versions.append(v)
     except HttpResponseError as e:
         raise SystemExit(
-            f"[{project}] custom evaluator '{name}' v{version} not found "
+            f"[{project}] could not list versions for custom evaluator '{name}' "
             f"({e.status_code}). Run register_evaluators.py first."
         ) from e
-    asset_id = getattr(ev, "id", None)
+    if not versions:
+        raise SystemExit(
+            f"[{project}] custom evaluator '{name}' has no registered versions. "
+            "Run register_evaluators.py first."
+        )
+    # Pick the highest version lexicographically — works for both "1" and YYYY.MM.DD.
+    latest = max(versions, key=lambda v: getattr(v, "version", ""))
+    asset_id = getattr(latest, "id", None)
     if not asset_id:
         raise SystemExit(
-            f"[{project}] custom evaluator '{name}' v{version} returned no asset id."
+            f"[{project}] custom evaluator '{name}' v{getattr(latest, 'version', '?')} "
+            "returned no asset id."
         )
     return asset_id
 
 
-def build_evaluators(project: str, custom_version: str) -> dict:
+def build_evaluators(project: str, judge_deployment: str) -> dict:
     out = {}
     for cfg in EVAL_CONFIGS[project]:
         eid = cfg["id"]
         if eid is None and cfg.get("custom"):
-            eid = resolve_custom_evaluator_id(project, cfg["custom"], custom_version)
+            eid = resolve_custom_evaluator_id(project, cfg["custom"])
+        init_params = {}
+        if cfg.get("ai_assisted"):
+            init_params["deployment_name"] = judge_deployment
         out[cfg["key"]] = {
             "id": eid,
-            "initParams": {},
+            "initParams": init_params,
             "dataMapping": cfg["data_mapping"],
         }
     return out
 
 
-def trigger_run(project: str, dataset_id: str, custom_version: str) -> dict:
+def trigger_run(project: str, dataset_id: str, judge_deployment: str) -> dict:
     url = f"{project_base(project)}/evaluations/runs:run?api-version={API_VERSION}"
     body = {
         "displayName": f"{project}-seed-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}",
         "description": "Smoke run from scripts/evals/run_eval.py against the seed dataset.",
         "data": {"type": "dataset", "id": dataset_id},
-        "evaluators": build_evaluators(project, custom_version),
+        "evaluators": build_evaluators(project, judge_deployment),
     }
     headers = {"Authorization": f"Bearer {get_token()}", "Content-Type": "application/json"}
     print(f"[{project}] POST {url}")
@@ -215,10 +256,11 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dataset-version", required=True,
                    help="Version registered by register_datasets.py")
-    p.add_argument("--evaluator-version", required=True,
-                   help="Version of the custom 'govuk-plain-english' evaluator "
-                        "registered by register_evaluators.py (default in that "
-                        "script is today's date as YYYY.MM.DD)")
+    p.add_argument("--judge-deployment",
+                   default=os.environ.get("JUDGE_DEPLOYMENT_NAME", DEFAULT_JUDGE_DEPLOYMENT),
+                   help=f"Model deployment for AI-assisted evaluators "
+                        f"(default: {DEFAULT_JUDGE_DEPLOYMENT}, override with "
+                        "$JUDGE_DEPLOYMENT_NAME).")
     p.add_argument("--project", choices=(*AGENT_PROJECTS, "all"), default="all")
     args = p.parse_args()
 
@@ -230,7 +272,7 @@ def main() -> None:
         try:
             ds_id = resolve_dataset_id(proj, dataset_name, args.dataset_version)
             print(f"[{proj}] dataset asset id: {ds_id}")
-            run = trigger_run(proj, ds_id, args.evaluator_version)
+            run = trigger_run(proj, ds_id, args.judge_deployment)
             run_id = run.get("id") or run.get("name") or "<unknown>"
             print(f"[{proj}] started run {run_id}")
             print(f"[{proj}] portal: {portal_url(proj, run_id)}")
