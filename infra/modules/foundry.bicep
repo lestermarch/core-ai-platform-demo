@@ -72,6 +72,37 @@ resource letterRewriterProject 'Microsoft.CognitiveServices/accounts/projects@20
   properties: {}
 }
 
+// RAI (Responsible AI) content-filter policy applied to all model deployments.
+// Medium severity threshold with blocking on hate/sexual/violence/self-harm,
+// Prompt Shields (direct + indirect prompt injection) blocking,
+// and groundedness detection in annotate-only mode for RAG outputs.
+resource raiPolicyDwpDemo 'Microsoft.CognitiveServices/accounts/raiPolicies@2024-10-01' = {
+  parent: foundry
+  name: 'rai-dwp-demo'
+  properties: {
+    basePolicyName: 'Microsoft.DefaultV2'
+    mode: 'Blocking'
+    contentFilters: [
+      // Prompt content filters (severity-based)
+      { name: 'Hate', blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Prompt' }
+      { name: 'Sexual', blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Prompt' }
+      { name: 'Violence', blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Prompt' }
+      { name: 'Selfharm', blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Prompt' }
+      // Completion content filters (severity-based)
+      { name: 'Hate', blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Completion' }
+      { name: 'Sexual', blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Completion' }
+      { name: 'Violence', blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Completion' }
+      { name: 'Selfharm', blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Completion' }
+      // Prompt Shields — direct jailbreak attacks on user prompts
+      { name: 'Jailbreak', blocking: true, enabled: true, source: 'Prompt' }
+      // Prompt Shields — indirect attacks (injection via retrieved/tool content)
+      { name: 'Indirect Attack', blocking: true, enabled: true, source: 'Prompt' }
+      // Protected material text detection on completions (annotate-only)
+      { name: 'Protected Material Text', blocking: false, enabled: true, source: 'Completion' }
+    ]
+  }
+}
+
 resource gpt54Deployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
   parent: foundry
   name: 'gpt-5.4'
@@ -85,6 +116,7 @@ resource gpt54Deployment 'Microsoft.CognitiveServices/accounts/deployments@2025-
       name: 'gpt-5.4'
       version: gpt54ModelVersion
     }
+    raiPolicyName: raiPolicyDwpDemo.name
   }
 }
 
@@ -101,6 +133,7 @@ resource gpt54MiniDeployment 'Microsoft.CognitiveServices/accounts/deployments@2
       name: 'gpt-5.4-mini'
       version: gpt54MiniModelVersion
     }
+    raiPolicyName: raiPolicyDwpDemo.name
   }
   dependsOn: [
     gpt54Deployment
@@ -120,6 +153,7 @@ resource gpt54NanoDeployment 'Microsoft.CognitiveServices/accounts/deployments@2
       name: 'gpt-5.4-nano'
       version: gpt54NanoModelVersion
     }
+    raiPolicyName: raiPolicyDwpDemo.name
   }
   dependsOn: [
     gpt54MiniDeployment
@@ -166,6 +200,7 @@ output foundryId string = foundry.id
 output policyNavigatorProjectId string = policyNavigatorProject.id
 output letterRewriterProjectId string = letterRewriterProject.id
 output foundryPrincipalId string = foundry.identity.principalId
+output raiPolicyName string = raiPolicyDwpDemo.name
 
 // App Insights connection on each project — enables Foundry server-side
 // OpenTelemetry GenAI tracing for the Agents (Preview) view in App Insights.

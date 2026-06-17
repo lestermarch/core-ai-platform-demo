@@ -107,6 +107,7 @@ module appService 'modules/app-service.bicep' = {
     entraTenantId: subscription().tenantId
     entraClientId: ''
     cosmosEndpoint: cosmos.outputs.endpoint
+    contentSafetyEndpoint: foundry.outputs.foundryEndpoint
     applicationInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
   }
 }
@@ -169,6 +170,8 @@ output AI_SEARCH_ENDPOINT string = aiSearch.outputs.endpoint
 output COSMOS_ACCOUNT_NAME string = cosmos.outputs.accountName
 output COSMOS_ENDPOINT string = cosmos.outputs.endpoint
 output COSMOS_DATABASE string = cosmos.outputs.databaseName
+output CONTENT_SAFETY_ENDPOINT string = foundry.outputs.foundryEndpoint
+output FOUNDRY_RAI_POLICY_NAME string = foundry.outputs.raiPolicyName
 output STORAGE_ACCOUNT_NAME string = storage.outputs.name
 output FUNCTION_APP_NAME string = functionApp.outputs.functionAppName
 output FUNCTION_APP_URL string = functionApp.outputs.functionAppUrl
