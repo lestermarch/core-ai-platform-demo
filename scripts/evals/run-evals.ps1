@@ -77,7 +77,7 @@ try {
     }
 
     if ($Action -in 'run','all') {
-        & $Python -3.12 run_eval.py --dataset-version $Version --project $Project
+        & $Python -3.12 run_eval.py --dataset-version $Version --evaluator-version $Version --project $Project
         if ($LASTEXITCODE -ne 0) { throw "run_eval.py exited $LASTEXITCODE" }
     }
 }

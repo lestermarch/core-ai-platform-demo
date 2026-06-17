@@ -119,7 +119,17 @@ azd up                                # creates Foundry, RAI policy, agents
   connection is container-scoped; pass `-Connection <name>` to
   `run-evals.ps1` to target a fresh one.
 - **Evaluations REST API version** — `run_eval.py` pins
-  `api-version=2025-05-15-preview`. Bump if the API revs.
+  `api-version=2025-05-15-preview` and posts an `Evaluation` body
+  (`data` + `evaluators`) per the
+  [Azure.AI.Projects OpenAPI spec](https://github.com/Azure/azure-rest-api-specs/tree/main/specification/ai/data-plane/Azure.AI.Projects/preview/2025-05-15-preview).
+  The SDK doesn't yet wrap this op so we call REST directly. Bump if the API revs.
+- **Demo dataset shape** — the seed JSONL files contain inputs and gold
+  answers but no live model responses, so `run_eval.py` maps the gold column
+  (`ground_truth` / `gold_rewrite`) as `response` so the built-in evaluators
+  have something to score. Expect near-perfect groundedness / similarity
+  scores — those are a sanity baseline, not a realistic measurement. To get
+  realistic numbers, generate live agent responses into a new dataset row set
+  and re-register the dataset under a new version.
 - **Custom metric IDs in App Insights** — the metric appears as
   `plain_english_score`, not `govuk-plain-english`. Filter your KQL on the
   metric key, not the evaluator name.
