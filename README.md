@@ -56,14 +56,24 @@ After deployment, the postprovision hook seeds storage and Cosmos data, prepares
 - **Slides 22-24:** Entra identity, monitoring, policy and operational governance.
 - **Slide 25:** coverage-matrix narrative across the compliance requirements.
 
+## Evaluations and guardrails
+
+Foundry-native evaluations and guardrails are first-class in this demo:
+
+- **Guardrails** — four layers (web app → APIM → Foundry RAI policy on the deployment → agent system prompt). The Foundry account hosts both the model and the Content Safety APIs (Prompt Shields, text analysis, groundedness, PII via the Language sibling) — no separate Content Safety resource. App-side decisions emit `guardrail.decision` customEvents to App Insights. See [Guardrails](docs/guardrails.md).
+- **Evaluations** — built-in evaluators (groundedness, relevance, fluency, coherence, similarity, content_safety) plus a custom `govuk-plain-english` LLM-as-judge evaluator, registered and triggered programmatically by `scripts/evals/`. Continuous evaluation and traces flow into App Insights via OpenTelemetry GenAI spans. See [Evaluations](docs/evaluations.md).
+
 ## Documentation
 
 - [Runbook](docs/RUNBOOK.md)
 - [Architecture](docs/architecture.md)
+- [Evaluations](docs/evaluations.md)
+- [Guardrails](docs/guardrails.md)
 - [Demo script](demo-scripts/run-demo.md)
 - [APIM policies](apim-policies/README.md)
 - [Web app notes](src/web/README.md)
 - [MCP tool notes](src/mcp-tool/README.md)
+- [Evaluation orchestration scripts](scripts/evals/README.md)
 
 ## Known limitations
 
